@@ -25,7 +25,10 @@ button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:60
 .chip b{color:var(--acc);margin-left:6px}
 #status{color:var(--dim);font-size:14px;padding:10px 16px}
 main{padding:0 16px 40px;max-width:1240px;margin:0 auto}
-.card{border-bottom:1px solid var(--line);padding:12px 0}
+.card{border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:12px;align-items:flex-start}
+.card .th{flex:0 0 160px;width:160px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--panel)}
+.card .bd{flex:1}
+@media(max-width:600px){.card{flex-direction:column}.card .th{width:100%;flex-basis:auto}}
 .card a.t{color:var(--ink);font-weight:600;font-size:17px;text-decoration:none}
 .card a.t:hover{color:var(--acc)}
 .meta{color:var(--dim);font-size:14px}
@@ -133,12 +136,14 @@ function card(s){
   const link=s.url||site.url||'';
   const stars=(s.performers||[]).map(p=>(p.parent&&p.parent.name)||p.name);
   const studio=site.name+(net.name&&net.name!==site.name?' · '+net.name:'');
-  return `<div class="card">
+  const ims=[s.image,(s.posters||{}).small,s.background&&s.background.small,s.poster].filter(Boolean);
+  const img=ims.length?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer"><img class="th" loading="lazy" referrerpolicy="no-referrer" alt="" src="${esc(ims[0])}" data-alt="${esc(ims.slice(1).join('|'))}" onerror="var a=this.dataset.alt.split('|').filter(Boolean);if(a.length){this.src=a.shift();this.dataset.alt=a.join('|')}else this.remove()"></a>`:'';
+  return `<div class="card">${img}<div class="bd">
     <a class="t" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
     <div class="meta"><span class="s">${esc([...new Set(stars)].join(', ')||'—')}</span> · ${esc(studio)} · ${esc(s.date||'')}</div>
     <div class="tags">${esc((s.tags||[]).map(t=>t.name).join(', '))}</div>
     <div class="meta">${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Official page</a>`:''}</div>
-  </div>`;
+  </div></div>`;
 }
 
 async function load(){
