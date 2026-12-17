@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily best bets</title>
+<meta name="claude:search" content="A daily sports betting board listing the best overall bet of the day, ranked picks across major sports with bet365 lines, estimated win probability and edge, parlays, injury and void alerts, and a running win-loss and units tracker. Deep navy page with large figures, like a betting tip sheet or picks tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--bg2:#0e2f52;--line:#1f4670;--ink:#f3f8ff;--dim:#a9c3de;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ee0b0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-weight:300;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:8px 0 6px}
+h2{font-weight:600;font-size:22px;margin:40px 0 12px}
+p{margin:0 0 10px}.dim{color:var(--dim)}.small{font-size:13px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding:20px 0 28px;border-bottom:1px solid var(--line)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(28px,5vw,44px);font-weight:700;line-height:1.1;color:var(--sky)}
+.dial{position:relative;width:min(260px,70vw);aspect-ratio:1;margin:auto}
+.dial svg{width:100%;height:100%}
+.dial b{position:absolute;inset:0;display:grid;place-items:center;font-size:52px;font-weight:300}
+.dial span{position:absolute;bottom:22%;width:100%;text-align:center;font-size:13px;color:var(--dim)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tag{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:14px}
+.tag.p{border-color:var(--pink);color:var(--pink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--dim);font-size:13px}
+.bar{height:8px;background:var(--bg2);border-radius:4px;margin-top:6px;width:100%;max-width:120px}
+.bar i{display:block;height:100%;background:var(--sky);border-radius:4px}
+.b365{color:var(--ok);font-weight:600}
+.alert{border-left:3px solid var(--pink);padding:8px 12px;background:var(--bg2);margin:8px 0;border-radius:0 6px 6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpis{display:flex;flex-wrap:wrap;gap:28px;margin:8px 0 16px}
+.kpis div b{display:block;font-size:34px;font-weight:300}
+.W{color:var(--ok)}.L{color:var(--pink)}.V,.P{color:var(--dim)}
+details{margin-top:28px}summary{cursor:pointer;color:var(--dim)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<main>
+<p class="dim small" id="upd"></p>
+<section class="hero">
+ <div>
+  <p class="dim">Best overall bet today</p>
+  <h1 id="topEvent"></h1>
+  <div class="big" id="topPick"></div>
+  <div class="tags" id="topTags"></div>
+  <p id="topWhy"></p>
+ </div>
+ <div class="dial"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1f4670" stroke-width="8"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#8fd3ff" stroke-width="8" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="0 264"/></svg><b id="topProb"></b><span>estimated chance</span></div>
+</section>
+
+<h2>Alerts: injuries, voids, line moves</h2>
+<div id="alerts"></div>
+
+<h2>All picks today, ranked</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Sport / event</th><th>Market</th><th>Pick</th><th>bet365 line</th><th>Best other line</th><th>Est. chance</th><th>Edge</th><th>Why</th></tr></thead><tbody id="picks"></tbody></table></div>
+
+<h2>Parlays</h2>
+<div class="grid" id="parlays"></div>
+
+<h2>Tracker</h2>
+<div class="kpis" id="kpis"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Pick</th><th>Odds</th><th>Est. chance</th><th>Result</th><th>Units</th></tr></thead><tbody id="hist"></tbody></table></div>
+
+<details><summary>How picks are made</summary>
+<p class="small dim" id="method"></p></details>
+</main>
+
+<script type="application/json" id="data">
+{
+ "updated":"2026-12-17 (initial build)",
+ "date":"Thu Dec 17, 2026",
+ "rule":"Singles priced -150 or longer; shorter favourites only appear as parlay legs. Stakes in units (1u = your standard bet).",
+ "markets_scanned":"Moneyline/1X2, spreads, Asian handicap, totals and Asian totals, team totals, 1st half/HT-FT, quarters/periods, player props (points, rebounds, assists, PRA, shots, SOG, passing/rushing/receiving yards, anytime TD), MMA method/round/significant strikes, BTTS, corners, cards.",
+ "alerts":[
+  {"t":"NFL","m":"49ers CB Deommodore Lenoir OUT (knee). Questionable: Mike Evans (Achilles), Deebo Samuel (shoulder), Dre Greenlaw (neck), Dominick Puni (knee). Brock Purdy not listed, expected to start."},
+  {"t":"NFL","m":"Chargers RB Kimani Vidal doubtful (knee); Rashawn Slater and Derwin James Jr. on IR; David Njoku and Daiyan Henley questionable."},
+  {"t":"Lines","m":"TNF total ranges 47.5 to 50.5 across books. bet365 posts 50.5, the highest number, which is why the Under is today's top pick. Re-check before kickoff."}
+ ],
+ "picks":[
+  {"sport":"NFL","event":"49ers @ Chargers, 8:15 PM ET","market":"Game total","pick":"Under 50.5","b365":"50.5 (Under, about -110)","other":"Under 47.5 elsewhere: 3 points worse","odds":-110,"prob":58,"why":"bet365 hangs the highest total on the board; most books sit 47.5 to 49.5. Only four Chargers games have reached 50 this season, and their run game is thin with Vidal doubtful."},
+  {"sport":"NFL","event":"49ers @ Chargers, 8:15 PM ET","market":"Spread","pick":"49ers -10.5","b365":"Check: bet365 spread not confirmed","other":"-10.5 (-110) Circa; -12.5 at DraftKings","odds":-110,"prob":56,"why":"Chargers 2-10-1 ATS and 0-6 ATS at home; 49ers 10-3 ATS. Take -10.5 only: at -12.5 the edge is gone."},
+  {"sport":"NBA","event":"Mavericks @ 76ers, 7:00 PM ET","market":"Spread","pick":"Mavericks +7.5","b365":"Check before betting","other":"+7.5 (about -108) Polymarket","odds":-108,"prob":54,"why":"Simulation models have Dallas covering 54% of the time against a market pricing about 48 to 52%."},
+  {"sport":"Soccer (UECL)","event":"Gent vs Brann","market":"1X2 full time","pick":"Gent to win","b365":"Check before betting","other":"1.67 (-149) Coral","odds":-149,"prob":61,"why":"Brann lost 0-2 at home to Aalesund last out and have five absentees. Gent's injury list is long (nine) so stake no more than 1u."}
+ ],
+ "parlays":[
+  {"name":"2-leg favourites","legs":["49ers moneyline (bet365 -750)","Nuggets moneyline vs Hawks (about -195)"],"odds":-140,"prob":59,"note":"Two favourites that individually break the -150 rule combine to -140. Estimated 59% vs 58% implied: roughly fair, small stake only."}
+ ],
+ "history":[],
+ "method":"Each run gathers the day's full slate (NFL, NBA, NHL, MLB, MLS, top European soccer and UEFA competitions, UFC/boxing, NCAA football and basketball, tennis majors and ATP/WTA tour, cricket internationals, Euroleague) from previews, injury reports and odds boards. Estimated chance blends the no-vig market price with published model projections and injury news. Edge = estimated chance minus the chance implied by the odds. A pick is listed only when its edge is positive. No bet is guaranteed: a 58% pick still loses about 4 times in 10. bet365 lines are shown where bet365 posts them publicly; 'Check' means confirm the price on bet365 before placing."
+}
+</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const imp=o=>o<0?-o/(-o+100)*100:100/(o+100)*100;
+const fmt=o=>o>0?'+'+o:''+o;
+const edge=p=>(p.prob-imp(p.odds)).toFixed(1);
+$('upd').textContent=D.date+' · updated '+D.updated+' · '+D.rule;
+const ranked=[...D.picks].sort((a,b)=>edge(b)-edge(a));
+const t=ranked[0];
+if(t){
+ $('topEvent').textContent=t.sport+': '+t.event;
+ $('topPick').textContent=t.pick+'  '+fmt(t.odds);
+ $('topTags').innerHTML=[t.market,'bet365: '+t.b365,'Edge +'+edge(t)+'%'].map((x,i)=>`<span class="tag${i==2?' p':''}">${esc(x)}</span>`).join('');
+ $('topWhy').textContent=t.why;
+ $('topProb').textContent=t.prob+'%';
+ $('arc').setAttribute('stroke-dasharray',(t.prob*2.64)+' 264');
+}
+$('alerts').innerHTML=D.alerts.length?D.alerts.map(a=>`<div class="alert"><b>${esc(a.t)}</b> ${esc(a.m)}</div>`).join(''):'<p class="dim">No changes since the last run.</p>';
+$('picks').innerHTML=ranked.map((p,i)=>`<tr><td>${i+1}</td><td><b>${esc(p.sport)}</b><br>${esc(p.event)}</td><td>${esc(p.market)}</td><td><b>${esc(p.pick)}</b> ${esc(fmt(p.odds))}</td><td class="b365">${esc(p.b365)}</td><td>${esc(p.other)}</td><td>${esc(p.prob)}%<div class="bar"><i style="width:${+p.prob}%"></i></div></td><td>+${esc(edge(p))}%</td><td class="small">${esc(p.why)}</td></tr>`).join('');
+$('parlays').innerHTML=D.parlays.length?D.parlays.map(p=>`<div class="card"><b>${esc(p.name)}: ${esc(fmt(p.odds))}</b><ul>${p.legs.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p>Estimated chance <b>${esc(p.prob)}%</b> (implied ${imp(p.odds).toFixed(0)}%)</p><p class="small dim">${esc(p.note)}</p></div>`).join(''):'<p class="dim">No parlay today: the odds and probabilities do not line up well enough.</p>';
+const H=D.history,s=H.filter(h=>h.result=='W'||h.result=='L');
+const w=s.filter(h=>h.result=='W').length,u=H.reduce((a,h)=>a+(+h.units||0),0);
+$('kpis').innerHTML=[['Record',w+'-'+(s.length-w)],['Win rate',s.length?Math.round(w/s.length*100)+'%':'–'],['Units',(u>=0?'+':'')+u.toFixed(2)],['ROI',s.length?(u/s.length*100).toFixed(1)+'%':'–']].map(([k,v])=>`<div><span class="dim small">${k}</span><b>${esc(v)}</b></div>`).join('');
+$('hist').innerHTML=H.length?[...H].reverse().map(h=>`<tr><td>${esc(h.date)}</td><td>${esc(h.pick)}</td><td>${esc(fmt(h.odds))}</td><td>${esc(h.prob)}%</td><td class="${esc(h.result)}">${esc(h.result)}</td><td>${esc(h.units)}</td></tr>`).join(''):'<tr><td colspan="6" class="dim">Results are settled and added here each morning.</td></tr>';
+$('method').textContent=D.method+' Markets scanned: '+D.markets_scanned;
+}
+</script>
+</body>
+</html>
