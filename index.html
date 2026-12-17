@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalog</title>
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1c1c20;--line:#2e2e34;--ink:#ececef;--dim:#9a9aa3;--acc:#e0475b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+h1{margin:0 0 12px;font-size:24px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,button:focus{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.f{position:relative;flex:1 1 220px}
+.f input{width:100%}
+.dd{position:absolute;left:0;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;max-height:280px;overflow:auto;z-index:10;display:none}
+.dd div{padding:10px 12px;cursor:pointer}.dd div:hover{background:#2a2a30}
+.dd small{color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#2a2a30;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px;cursor:pointer}
+.chip b{color:var(--acc);margin-left:6px}
+#status{color:var(--dim);font-size:14px;padding:10px 16px}
+main{padding:0 16px 40px;max-width:1240px;margin:0 auto}
+.card{border-bottom:1px solid var(--line);padding:12px 0}
+.card a.t{color:var(--ink);font-weight:600;font-size:17px;text-decoration:none}
+.card a.t:hover{color:var(--acc)}
+.meta{color:var(--dim);font-size:14px}
+.meta .s{color:var(--ink)}
+.tags{font-size:13px;color:var(--dim);margin-top:4px}
+.tok{display:none}
+</style>
+</head>
+<body>
+<header>
+<h1>Catalog</h1>
+<div class="row tok" id="tokRow">
+  <input id="token" type="password" placeholder="ThePornDB API token" style="flex:1 1 260px">
+  <button id="saveTok" class="p">Save token</button>
+</div>
+<div class="row">
+  <div class="f"><input id="star" placeholder="Star name" autocomplete="off"><div class="dd" id="starDD"></div></div>
+  <div class="f"><input id="tag" placeholder="Add tag / interest" autocomplete="off"><div class="dd" id="tagDD"></div></div>
+  <select id="year"><option value="">All years</option></select>
+  <select id="mode"><option value="all">Match all tags</option><option value="any">Match any tag</option></select>
+  <button id="go" class="p">Search</button>
+</div>
+<div class="chips" id="chips"></div>
+</header>
+<div id="status"></div>
+<main id="list"></main>
+<div style="text-align:center;padding-bottom:40px"><button id="more" style="display:none">Load more</button></div>
+
+<script>
+{
+const API='https://api.theporndb.net';
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token='';try{token=localStorage.getItem('tpdb_token')||''}catch(e){}
+let star=null, tags=[], page=1, last=1, busy=false, shown=0, gen=0;
+
+const y=new Date().getFullYear();
+$('year').innerHTML+=Array.from({length:y-1969},(_,i)=>`<option>${y-i}</option>`).join('');
+
+function showTok(){$('tokRow').style.display=token?'none':'flex'}
+showTok();
+$('saveTok').onclick=()=>{token=$('token').value.trim();try{localStorage.setItem('tpdb_token',token)}catch(e){}showTok();search()};
+
+async function api(path){
+  const r=await fetch(API+path,{headers:{Accept:'application/json',Authorization:'Bearer '+token}});
+  if(r.status==401||r.status==403){token='';try{localStorage.removeItem('tpdb_token')}catch(e){}showTok();throw new Error('Token rejected. Enter your API token again.')}
+  if(!r.ok)throw new Error('Request failed ('+r.status+')');
+  return r.json();
+}
+
+function auto(inp,dd,url,label,pick){
+  let t;
+  inp.addEventListener('input',()=>{
+    clearTimeout(t);const q=inp.value.trim();
+    if(q.length<2){dd.style.display='none';return}
+    t=setTimeout(async()=>{
+      try{
+        const d=await api(url(q));
+        const items=d.data||[];
+        dd.innerHTML=items.map((x,i)=>`<div data-i="${i}">${label(x)}</div>`).join('')||'<div>No matches</div>';
+        dd.style.display='block';
+        dd.onclick=e=>{const el=e.target.closest('[data-i]');if(!el)return;pick(items[+el.dataset.i]);dd.style.display='none'};
+      }catch(e){$('status').textContent=e.message}
+    },300);
+  });
+  document.addEventListener('click',e=>{if(!dd.contains(e.target)&&e.target!==inp)dd.style.display='none'});
+}
+
+auto($('star'),$('starDD'),q=>'/performers?per_page=15&q='+encodeURIComponent(q),
+  p=>esc(p.name)+(p.disambiguation?` <small>(${esc(p.disambiguation)})</small>`:''),
+  p=>{star=p;$('star').value=p.name;chips();search()});
+auto($('tag'),$('tagDD'),q=>'/tags?per_page=20&q='+encodeURIComponent(q),
+  t=>esc(t.name),
+  t=>{if(!tags.some(x=>x.id==t.id))tags.push(t);$('tag').value='';chips();search()});
+
+$('star').addEventListener('input',()=>{if(star&&$('star').value!==star.name){star=null;chips()}});
+
+function chips(){
+  const c=[];
+  if(star)c.push(`<span class="chip" data-k="s">Star: ${esc(star.name)}<b>×</b></span>`);
+  tags.forEach((t,i)=>c.push(`<span class="chip" data-k="${i}">${esc(t.name)}<b>×</b></span>`));
+  $('chips').innerHTML=c.join('');
+}
+$('chips').onclick=e=>{const el=e.target.closest('.chip');if(!el)return;
+  if(el.dataset.k=='s'){star=null;$('star').value=''}else tags.splice(+el.dataset.k,1);
+  chips();search()};
+
+function query(p){
+  const q=new URLSearchParams({per_page:25,page:p,orderBy:'recently_released'});
+  if(star)q.set('performer_id',star._id);
+  const yr=$('year').value; if(yr)q.set('year',yr);
+  const sent=$('mode').value=='all'?tags.slice(0,1):tags;
+  sent.forEach(t=>q.set(`tags[${t.id}]`,t.name));
+  return '/scenes?'+q;
+}
+const keep=s=>{
+  const yr=$('year').value;
+  if(yr&&!(s.date||'').startsWith(yr))return false;
+  if($('mode').value=='all'&&tags.length>1){const ids=new Set((s.tags||[]).map(t=>t.id));return tags.every(t=>ids.has(t.id))}
+  return true;
+};
+
+function card(s){
+  const site=s.site||{},net=site.network||{};
+  const link=s.url||site.url||'';
+  const stars=(s.performers||[]).map(p=>(p.parent&&p.parent.name)||p.name);
+  const studio=site.name+(net.name&&net.name!==site.name?' · '+net.name:'');
+  return `<div class="card">
+    <a class="t" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
+    <div class="meta"><span class="s">${esc([...new Set(stars)].join(', ')||'—')}</span> · ${esc(studio)} · ${esc(s.date||'')}</div>
+    <div class="tags">${esc((s.tags||[]).map(t=>t.name).join(', '))}</div>
+    <div class="meta">${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" style="color:var(--acc)">Official page</a>`:''}</div>
+  </div>`;
+}
+
+async function load(){
+  if(busy)return;busy=true;const g=gen;$('more').style.display='none';
+  let added=0,tries=0;
+  try{
+    while(page<=last&&added<25&&tries<10){
+      $('status').textContent='Loading…';
+      const d=await api(query(page));
+      if(g!==gen){busy=false;return load()}
+      last=d.meta?d.meta.last_page:page;
+      if(page==1&&shown==0)$('status').dataset.total=d.meta?d.meta.total:0;
+      const html=(d.data||[]).filter(keep).map(s=>(added++,card(s))).join('');
+      $('list').insertAdjacentHTML('beforeend',html);
+      page++;tries++;
+    }
+    shown+=added;
+    const tot=+$('status').dataset.total;
+    const multi=$('mode').value=='all'&&tags.length>1;
+    $('status').textContent=shown?`Showing ${shown}${multi?'':' of '+(tot>=10000?'10,000+':tot.toLocaleString())} releases`:'No releases found';
+    $('more').style.display=page<=last?'inline-block':'none';
+  }catch(e){$('status').textContent=e.message}
+  busy=false;
+}
+
+function search(){
+  if(!token){$('status').textContent='Enter your ThePornDB API token to start.';return}
+  gen++;page=1;last=1;shown=0;$('list').innerHTML='';$('status').dataset.total=0;load();
+}
+$('go').onclick=search;
+$('year').onchange=search;
+$('mode').onchange=search;
+$('more').onclick=load;
+search();
+}
+</script>
+</body>
+</html>
