@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XEQT tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--ink:#eceff4;--dim:#98a0ae;--up:#3fbf7f;--down:#e5534b;--acc:#4c8dff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0;font-size:22px}
+.sub{color:var(--dim);font-size:14px}
+.price{font-size:44px;font-weight:700;line-height:1.1;margin-top:14px}
+.chg{font-size:17px;font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}
+.rng{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 8px}
+.rng button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+.rng button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#chart{width:100%;height:260px;display:block;background:var(--panel);border-radius:10px}
+.hint{color:var(--dim);font-size:13px;min-height:20px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+.stats div{background:var(--panel);border-radius:10px;padding:10px 12px}
+.stats b{display:block;font-size:19px}
+.stats span{color:var(--dim);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+</style>
+</head>
+<body>
+<main>
+<h1>XEQT</h1>
+<div class="sub">iShares Core Equity ETF Portfolio · TSX · opening price, checked each weekday after the 9:30 ET open</div>
+<div class="price" id="price">…</div>
+<div class="chg" id="chg"></div>
+<div class="sub" id="asof"></div>
+
+<div class="rng" id="rng"></div>
+<svg id="chart" role="img" aria-label="XEQT opening price chart"></svg>
+<div class="hint" id="hint">Tap or drag on the chart to see a day's price.</div>
+
+<div class="stats" id="stats"></div>
+
+<h2 style="font-size:17px;margin:22px 0 6px">Recent days</h2>
+<table><thead><tr><th>Date</th><th>Open</th><th>Close</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const R=[['1M',31],['3M',92],['6M',183],['1Y',365],['5Y',1826],['All',0]];
+let data=[],span=365;
+const fmt=n=>'$'+n.toFixed(2);
+const pct=(a,b)=>((a-b)/b*100);
+const sign=n=>(n>=0?'+':'')+n.toFixed(2);
+const cls=n=>n>=0?'up':'down';
+
+fetch('data.csv?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
+  data=t.trim().split('\n').slice(1).map(l=>{const[d,o,h,lo,c]=l.split(',');return{d,o:+o,h:+h,l:+lo,c:+c}}).filter(x=>x.o);
+  if(!data.length)throw 0;
+  head();table();
+  $('rng').innerHTML=R.map(([k,v])=>`<button data-v="${v}" class="${v==span?'on':''}">${k}</button>`).join('');
+  draw();
+}).catch(()=>{$('price').textContent='No data yet';$('asof').textContent='Prices appear after the first daily check runs.'});
+
+$('rng').onclick=e=>{const b=e.target.closest('button');if(!b)return;span=+b.dataset.v;
+  [...$('rng').children].forEach(x=>x.classList.toggle('on',x===b));draw()};
+
+function head(){
+  const a=data[data.length-1],b=data[data.length-2];
+  $('price').textContent=fmt(a.o);
+  if(b){const d=a.o-b.o;$('chg').className='chg '+cls(d);$('chg').textContent=`${sign(d)} (${sign(pct(a.o,b.o))}%) vs previous open`}
+  $('asof').textContent='Open on '+new Date(a.d+'T12:00').toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+function table(){
+  $('rows').innerHTML=data.slice(-10).reverse().map((x,i,arr)=>{const p=arr[i+1];const d=p?x.o-p.o:null;
+    return `<tr><td>${x.d}</td><td>${fmt(x.o)}</td><td>${x.c?fmt(x.c):'—'}</td><td class="${d==null?'':cls(d)}">${d==null?'—':sign(d)}</td></tr>`}).join('');
+}
+function view(){
+  if(!span)return data;
+  const last=new Date(data[data.length-1].d),from=new Date(last-span*864e5).toISOString().slice(0,10);
+  return data.filter(x=>x.d>=from);
+}
+function stats(v){
+  const os=v.map(x=>x.o),hi=Math.max(...os),lo=Math.min(...os),f=v[0].o,l=v[v.length-1].o,d=pct(l,f);
+  $('stats').innerHTML=[['Change in range',`<b class="${cls(d)}">${sign(d)}%</b>`],['High (open)',`<b>${fmt(hi)}</b>`],['Low (open)',`<b>${fmt(lo)}</b>`],['Days',`<b>${v.length}</b>`]]
+    .map(([k,b])=>`<div>${b}<span>${k}</span></div>`).join('');
+}
+function draw(){
+  const v=view(),svg=$('chart');if(!v.length)return;stats(v);
+  const W=svg.clientWidth,H=svg.clientHeight,pl=48,pr=10,pt=12,pb=24;
+  const os=v.map(x=>x.o),mn=Math.min(...os),mx=Math.max(...os),pad=(mx-mn)*.08||1,y0=mn-pad,y1=mx+pad;
+  const X=i=>pl+(W-pl-pr)*(v.length<2?0.5:i/(v.length-1)),Y=p=>pt+(H-pt-pb)*(1-(p-y0)/(y1-y0));
+  const col=v[v.length-1].o>=v[0].o?'var(--up)':'var(--down)';
+  const line=v.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(x.o).toFixed(1)).join('');
+  let g='';
+  for(let k=0;k<=3;k++){const p=y0+(y1-y0)*k/3,y=Y(p);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#2a2f3a"/><text x="${pl-6}" y="${y+4}" fill="#98a0ae" font-size="11" text-anchor="end">${p.toFixed(2)}</text>`}
+  g+=`<text x="${pl}" y="${H-6}" fill="#98a0ae" font-size="11">${v[0].d}</text><text x="${W-pr}" y="${H-6}" fill="#98a0ae" font-size="11" text-anchor="end">${v[v.length-1].d}</text>`;
+  svg.innerHTML=g+`<path d="${line}" fill="none" stroke="${col}" stroke-width="2"/><line id="cx" y1="${pt}" y2="${H-pb}" stroke="#98a0ae" stroke-dasharray="3 3" visibility="hidden"/><circle id="cd" r="4" fill="${col}" visibility="hidden"/>`;
+  const move=e=>{const r=svg.getBoundingClientRect(),px=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
+    const i=Math.max(0,Math.min(v.length-1,Math.round((px-pl)/(W-pl-pr)*(v.length-1))));const x=X(i),y=Y(v[i].o);
+    const cx=$('cx'),cd=$('cd');cx.setAttribute('x1',x);cx.setAttribute('x2',x);cx.setAttribute('visibility','visible');
+    cd.setAttribute('cx',x);cd.setAttribute('cy',y);cd.setAttribute('visibility','visible');
+    $('hint').textContent=`${v[i].d} · open ${fmt(v[i].o)}${v[i].c?' · close '+fmt(v[i].c):''}`};
+  svg.onmousemove=move;svg.ontouchstart=move;svg.ontouchmove=e=>{e.preventDefault();move(e)};
+}
+new ResizeObserver(()=>data.length&&draw()).observe($('chart'));
+}
+</script>
+</body>
+</html>
