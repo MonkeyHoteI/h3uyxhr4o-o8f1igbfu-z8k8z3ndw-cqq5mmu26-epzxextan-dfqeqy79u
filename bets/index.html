@@ -74,22 +74,22 @@ details{margin-top:28px}summary{cursor:pointer;color:var(--dim)}
 
 <script type="application/json" id="data">
 {
- "updated": "Sun Dec 27, 9:45 AM ET",
- "date": "Sun Dec 27, 2026",
+ "updated": "Mon Dec 28, 9:45 AM ET",
+ "date": "Mon Dec 28, 2026",
  "rule": "Singles priced -150 or longer; shorter favourites only appear as parlay legs. Stakes in units (1u = your standard bet).",
  "markets_scanned": "Moneyline/1X2, spreads, Asian handicap, totals and Asian totals, team totals, 1st half/HT-FT, quarters/periods, player props (points, rebounds, assists, PRA, shots, SOG, passing/rushing/receiving yards, anytime TD), MMA method/round/significant strikes, BTTS, corners, cards.",
  "alerts": [
   {
    "t": "Yesterday",
-   "m": "1-3, -2.08u. Man City won 2-1 at Newcastle. The Bengals scored 41 to blow the Under, Everton lost at home to Sunderland, and the Pistons-Bulls game fell 6.5 points short of the Over. Running total 16-20-1, -5.36u."
+   "m": "2-1, +1.04u. Man United won 2-0 at +113; Panthers won by 10. The Under lost by half a point on a field goal with 1:35 left (42 total). Running total 18-21-1, -4.32u."
   },
   {
    "t": "NFL",
-   "m": "Steelers QB Mason Rudolph out (hamstring); Will Howard makes his first career start. Patriots: Maye and Henderson out, DeVito questionable. Bengals RB Chase Brown uncertain."
+   "m": "Giants without both starting cornerbacks (Adebo, Banks). Lions WR Amon-Ra St. Brown questionable (ribs): check his status around 6:45 PM ET."
   },
   {
-   "t": "Line moves",
-   "m": "Panthers-Steelers flipped from Pittsburgh -3.5 to Carolina -3, with 60%+ of bets and money on Carolina."
+   "t": "NBA",
+   "m": "Stephen Curry OUT (hyperextended right knee). Raptors still without Barnes and Leonard. Cavaliers on a back-to-back at Boston."
   },
   {
    "t": "Parlays",
@@ -98,37 +98,48 @@ details{margin-top:28px}summary{cursor:pointer;color:var(--dim)}
  ],
  "picks": [
   {
-   "sport": "NFL",
-   "event": "Chargers vs Dolphins",
-   "market": "Game total",
-   "pick": "Under 41.5",
+   "sport": "NBA",
+   "event": "Dejounte Murray player prop",
+   "market": "Assists",
+   "pick": "Murray over 4.5 assists",
    "b365": "Check before betting",
-   "other": "41.5 (-110)",
-   "odds": -110,
-   "prob": 56,
-   "why": "The model rates this its biggest NFL edge (about 7.5%), which I've discounted to 56%. Low-tempo matchup."
+   "other": "+120",
+   "odds": 120,
+   "prob": 49,
+   "why": "Dimers' top-rated prop (about an 8% edge); discounted to 49% vs the 45% the price implies. Confirm Murray is active."
   },
   {
-   "sport": "Soccer (EPL)",
-   "event": "Man United vs Nottingham Forest, 11:30 AM ET",
-   "market": "1X2 full time",
-   "pick": "Man United to win",
+   "sport": "NBA",
+   "event": "Timberwolves @ Nuggets, 10:30 PM ET",
+   "market": "Moneyline",
+   "pick": "Timberwolves to win",
    "b365": "Check before betting",
-   "other": "+113",
-   "odds": 113,
-   "prob": 50,
-   "why": "Models rate United at about 50% to win against a price implying 47%. Two outlets back United at home."
+   "other": "+198",
+   "odds": 198,
+   "prob": 37,
+   "why": "Minnesota is 11-4 on the road. The model gives them a 39% chance against a price implying 34%."
   },
   {
    "sport": "NFL",
-   "event": "Panthers vs Steelers",
+   "event": "Giants @ Lions (MNF), 8:15 PM ET",
    "market": "Spread",
-   "pick": "Panthers -3",
+   "pick": "Lions -6",
    "b365": "Check before betting",
-   "other": "-3 (-110); avoid -3.5",
+   "other": "-6 (-110); -6.5 at some books",
    "odds": -110,
    "prob": 55,
-   "why": "Pittsburgh is on its backup QB, making his first career start; the line flipped toward Carolina. Take -3 only: winning by exactly 3 is common in the NFL, and that's a push at -3 but a loss at -3.5."
+   "why": "The Giants' secondary is missing both starting corners against a pass-heavy Detroit attack. Take -6, not -6.5; drop it if St. Brown is ruled out."
+  },
+  {
+   "sport": "NBA",
+   "event": "Cavaliers @ Celtics, 8:00 PM ET",
+   "market": "Spread",
+   "pick": "Celtics -10.5",
+   "b365": "Check before betting",
+   "other": "-10.5 (-110)",
+   "odds": -110,
+   "prob": 54,
+   "why": "Cleveland played last night and has zero days' rest. Two sources back Boston. Smallest stake."
   }
  ],
  "parlays": [],
@@ -428,6 +439,30 @@ details{margin-top:28px}summary{cursor:pointer;color:var(--dim)}
    "prob": 54,
    "result": "L",
    "units": -1
+  },
+  {
+   "date": "Dec 27",
+   "pick": "Chargers vs Dolphins Under 41.5 (22-20, 42 pts)",
+   "odds": -110,
+   "prob": 56,
+   "result": "L",
+   "units": -1
+  },
+  {
+   "date": "Dec 27",
+   "pick": "Man United to win (won 2-0)",
+   "odds": 113,
+   "prob": 50,
+   "result": "W",
+   "units": 1.13
+  },
+  {
+   "date": "Dec 27",
+   "pick": "Panthers -3 (won 16-6)",
+   "odds": -110,
+   "prob": 55,
+   "result": "W",
+   "units": 0.91
   }
  ],
  "method": "Each run gathers the day's full slate (NFL, NBA, NHL, MLB, MLS, top European soccer and UEFA competitions, UFC/boxing, NCAA football and basketball, tennis majors and ATP/WTA tour, cricket internationals, Euroleague) from previews, injury reports and odds boards. Estimated chance blends the no-vig market price with published model projections and injury news. Edge = estimated chance minus the chance implied by the odds. A pick is listed only when its edge is positive. No bet is guaranteed: a 58% pick still loses about 4 times in 10. bet365 lines are shown where bet365 posts them publicly; 'Check' means confirm the price on bet365 before placing."
